@@ -1,0 +1,174 @@
+version: '3.9'
+
+# ============================================================
+# RifasDUOC - Sistema de Microservicios
+# Educativo: Patrones de Diseño + Arquitectura
+# ============================================================
+
+services:
+
+  # ── Infraestructura ─────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: rifas-postgres
+    environment:
+      POSTGRES_USER: rifas
+      POSTGRES_PASSWORD: rifas2024
+      POSTGRES_MULTIPLE_DATABASES: rifas_db,users_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
+    ports:
+      - "5432:5432"
+    networks:
+      - rifas-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rifas"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: rifas-redis
+    command: redis-server --appendonly yes --requirepass rifas2024
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - rifas-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "rifas2024", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Service Discovery ────────────────────────────────────
+  eureka-server:
+    build:
+      context: ./eureka-server
+      dockerfile: Dockerfile
+    container_name: rifas-eureka
+    ports:
+      - "8761:8761"
+    networks:
+      - rifas-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+
+  # ── API Gateway ──────────────────────────────────────────
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: rifas-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka
+      REDIS_HOST: redis
+      REDIS_PASSWORD: rifas2024
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - rifas-network
+
+  # ── Microservicio: Rifas ─────────────────────────────────
+  rifa-service:
+    build:
+      context: ./rifa-service
+      dockerfile: Dockerfile
+    container_name: rifas-rifa-svc
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/rifas_db
+      DB_USER: rifas
+      DB_PASS: rifas2024
+      EUREKA_URL: http://eureka-server:8761/eureka
+      REDIS_HOST: redis
+      REDIS_PASSWORD: rifas2024
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - rifas-network
+
+  # ── Microservicio: Usuarios ──────────────────────────────
+  user-service:
+    build:
+      context: ./user-service
+      dockerfile: Dockerfile
+    container_name: rifas-user-svc
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/users_db
+      DB_USER: rifas
+      DB_PASS: rifas2024
+      EUREKA_URL: http://eureka-server:8761/eureka
+      REDIS_HOST: redis
+      REDIS_PASSWORD: rifas2024
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - rifas-network
+
+  # ── Microservicio: Notificaciones ────────────────────────
+  notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: Dockerfile
+    container_name: rifas-notification-svc
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka
+      REDIS_HOST: redis
+      REDIS_PASSWORD: rifas2024
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - rifas-network
+
+  # ── Frontend ─────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: rifas-frontend
+    networks:
+      - rifas-network
+
+  # ── Nginx (Reverse Proxy + Frontend) ────────────────────
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: rifas-nginx
+    ports:
+      - "80:80"
+    depends_on:
+      - api-gateway
+      - frontend
+    networks:
+      - rifas-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  rifas-network:
+    driver: bridge

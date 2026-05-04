@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RifasDUOC ⭐ Sistema de Rifas</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <!-- SockJS + STOMP para WebSocket -->
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+</head>
+<body>
+
+<!-- ═══════════════ NAVBAR ═══════════════ -->
+<nav class="navbar">
+    <div class="nav-brand">
+        <span class="logo">🎟️</span>
+        <span>RifasDUOC</span>
+    </div>
+    <div class="nav-links">
+        <a href="#rifas">Rifas</a>
+        <a href="#como-funciona">¿Cómo funciona?</a>
+        <a href="#patrones">Patrones</a>
+        <button class="btn btn-primary" onclick="showModal('modalRegistro')">Registrarse</button>
+    </div>
+</nav>
+
+<!-- ═══════════════ HERO ═══════════════ -->
+<section class="hero">
+    <div class="hero-content">
+        <div class="badge">🎓 Proyecto Educativo DUOC UC</div>
+        <h1>¡Gana premios increíbles<br><span class="gradient-text">con solo un ticket!</span></h1>
+        <p class="hero-sub">
+            Sistema de rifas construido con microservicios Spring Boot,
+            patrones de diseño y arquitectura cloud-native.
+        </p>
+        <div class="hero-buttons">
+            <button class="btn btn-primary btn-lg" onclick="scrollTo('rifas')">
+                🎟️ Ver Rifas Activas
+            </button>
+            <button class="btn btn-outline btn-lg" onclick="showModal('modalPatrones')">
+                📚 Ver Patrones
+            </button>
+        </div>
+        <div class="hero-stats">
+            <div class="stat"><span id="totalRifas">3</span><small>Rifas activas</small></div>
+            <div class="stat"><span id="totalTickets">0</span><small>Tickets vendidos</small></div>
+            <div class="stat"><span id="totalPremios">0</span><small>Premios disponibles</small></div>
+        </div>
+    </div>
+    <div class="hero-visual">
+        <div class="floating-card card-1">🏆 MacBook Pro M3</div>
+        <div class="floating-card card-2">🎮 PlayStation 5</div>
+        <div class="floating-card card-3">✈️ Viaje Cancún</div>
+        <div class="ticket-hero">
+            <div class="ticket-number">#0042</div>
+            <div class="ticket-label">Tu número de la suerte</div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════ NOTIFICACIONES EN VIVO ═══════════════ -->
+<div id="notif-bar" class="notif-bar hidden">
+    <span class="notif-icon">🔔</span>
+    <span id="notif-text">Conectando...</span>
+    <button onclick="closeNotif()" class="notif-close">✕</button>
+</div>
+
+<!-- ═══════════════ RIFAS ACTIVAS ═══════════════ -->
+<section id="rifas" class="section">
+    <div class="container">
+        <div class="section-header">
+            <h2>Rifas Activas</h2>
+            <p>Participa antes que se agoten los tickets</p>
+        </div>
+
+        <div class="filter-tabs">
+            <button class="tab active" onclick="filtrarRifas('todas')">Todas</button>
+            <button class="tab" onclick="filtrarRifas('SIMPLE')">Simple</button>
+            <button class="tab" onclick="filtrarRifas('PREMIUM')">Premium</button>
+            <button class="tab" onclick="filtrarRifas('EXPRESS')">Express ⚡</button>
+        </div>
+
+        <div id="rifas-grid" class="rifas-grid">
+            <!-- Tarjetas generadas por JS -->
+            <div class="loading-spinner">Cargando rifas...</div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════ CÓMO FUNCIONA ═══════════════ -->
+<section id="como-funciona" class="section section-dark">
+    <div class="container">
+        <div class="section-header">
+            <h2>¿Cómo funciona?</h2>
+            <p>Tres pasos simples para ganar</p>
+        </div>
+        <div class="steps">
+            <div class="step">
+                <div class="step-icon">1️⃣</div>
+                <h3>Elige tu rifa</h3>
+                <p>Selecciona entre rifas Simple, Premium o Express según tu presupuesto.</p>
+            </div>
+            <div class="step">
+                <div class="step-icon">2️⃣</div>
+                <h3>Compra tu ticket</h3>
+                <p>Cada ticket tiene un número único. Cuantos más compres, más chances.</p>
+            </div>
+            <div class="step">
+                <div class="step-icon">3️⃣</div>
+                <h3>¡Espera el sorteo!</h3>
+                <p>Las rifas Express se sortean automáticamente al llenarse.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════ PATRONES DE DISEÑO ═══════════════ -->
+<section id="patrones" class="section">
+    <div class="container">
+        <div class="section-header">
+            <h2>Patrones Implementados</h2>
+            <p>Cada patrón tiene un propósito específico en este sistema</p>
+        </div>
+        <div class="patterns-grid">
+            <div class="pattern-card" onclick="showPatternDetail('factory')">
+                <div class="pattern-icon">🏭</div>
+                <h3>Factory Method</h3>
+                <p>Crea rifas (Simple, Premium, Express) con configuraciones predeterminadas.</p>
+                <code>RifaFactory.crearRifa(PREMIUM, ...)</code>
+            </div>
+            <div class="pattern-card" onclick="showPatternDetail('strategy')">
+                <div class="pattern-icon">♟️</div>
+                <h3>Strategy</h3>
+                <p>Algoritmos de sorteo intercambiables sin cambiar el código cliente.</p>
+                <code>SorteoAleatorioStrategy</code>
+            </div>
+            <div class="pattern-card" onclick="showPatternDetail('builder')">
+                <div class="pattern-icon">🔧</div>
+                <h3>Builder</h3>
+                <p>Construcción fluida de rifas con validaciones de negocio integradas.</p>
+                <code>RifaBuilder.nuevo().conNombre(...)</code>
+            </div>
+            <div class="pattern-card" onclick="showPatternDetail('observer')">
+                <div class="pattern-icon">👁️</div>
+                <h3>Observer</h3>
+                <p>Eventos de dominio + Redis Pub/Sub + WebSocket sin acoplamiento.</p>
+                <code>@EventListener + Redis → WS</code>
+            </div>
+            <div class="pattern-card" onclick="showPatternDetail('decorator')">
+                <div class="pattern-icon">🎭</div>
+                <h3>Decorator</h3>
+                <p>Añade logging y métricas al servicio sin modificar su código.</p>
+                <code>RifaServiceDecorator</code>
+            </div>
+            <div class="pattern-card" onclick="showPatternDetail('repository')">
+                <div class="pattern-icon">🗄️</div>
+                <h3>Repository</h3>
+                <p>Abstracción de acceso a datos con Spring Data JPA.</p>
+                <code>RifaRepository extends JpaRepository</code>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════ ARQUITECTURA ═══════════════ -->
+<section class="section section-dark">
+    <div class="container">
+        <div class="section-header">
+            <h2>Arquitectura de Microservicios</h2>
+            <p>Cada servicio es independiente y se comunica via API Gateway</p>
+        </div>
+        <div class="arch-diagram">
+            <div class="arch-row">
+                <div class="arch-box client">🌐 Frontend<br><small>Nginx Static</small></div>
+            </div>
+            <div class="arch-arrow">↓ HTTP</div>
+            <div class="arch-row">
+                <div class="arch-box gateway">🚪 API Gateway<br><small>Spring Cloud Gateway<br>Rate Limit + Circuit Breaker</small></div>
+            </div>
+            <div class="arch-arrow">↓ Load Balanced (Eureka)</div>
+            <div class="arch-row three-col">
+                <div class="arch-box service">🎟️ Rifa Service<br><small>:8081<br>PostgreSQL + Redis</small></div>
+                <div class="arch-box service">👤 User Service<br><small>:8082<br>PostgreSQL</small></div>
+                <div class="arch-box service">🔔 Notification Svc<br><small>:8083<br>WebSocket</small></div>
+            </div>
+            <div class="arch-arrow">↓ Pub/Sub</div>
+            <div class="arch-row two-col">
+                <div class="arch-box infra">🔴 Redis<br><small>Cache + Pub/Sub</small></div>
+                <div class="arch-box infra">🐘 PostgreSQL<br><small>Persistencia</small></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════ MODAL: REGISTRARSE ═══════════════ -->
+<div id="modalRegistro" class="modal hidden">
+    <div class="modal-content">
+        <button class="modal-close" onclick="hideModal('modalRegistro')">✕</button>
+        <h2>🎟️ Crear cuenta</h2>
+        <form id="formRegistro" onsubmit="registrarUsuario(event)">
+            <input type="text" id="regNombre" placeholder="Nombre completo" required>
+            <input type="email" id="regEmail" placeholder="Correo electrónico" required>
+            <input type="password" id="regPassword" placeholder="Contraseña (min. 6 caracteres)" required minlength="6">
+            <button type="submit" class="btn btn-primary w-full">Registrarse</button>
+        </form>
+        <div id="regMsg" class="form-msg"></div>
+    </div>
+</div>
+
+<!-- ═══════════════ MODAL: COMPRAR TICKET ═══════════════ -->
+<div id="modalCompra" class="modal hidden">
+    <div class="modal-content">
+        <button class="modal-close" onclick="hideModal('modalCompra')">✕</button>
+        <h2>🎟️ Comprar Ticket</h2>
+        <div id="compraInfo"></div>
+        <form onsubmit="comprarTicket(event)">
+            <input type="hidden" id="compraRifaId">
+            <input type="text" id="compraNombre" placeholder="Tu nombre" required>
+            <input type="number" id="compraUsuarioId" placeholder="Tu ID de usuario" required min="1">
+            <button type="submit" class="btn btn-primary w-full">¡Comprar ahora!</button>
+        </form>
+        <div id="compraMsg" class="form-msg"></div>
+    </div>
+</div>
+
+<!-- ═══════════════ MODAL: PATRÓN DETALLE ═══════════════ -->
+<div id="modalPatrones" class="modal hidden">
+    <div class="modal-content modal-wide">
+        <button class="modal-close" onclick="hideModal('modalPatrones')">✕</button>
+        <div id="patronDetail"></div>
+    </div>
+</div>
+
+<!-- ═══════════════ FOOTER ═══════════════ -->
+<footer class="footer">
+    <div class="container">
+        <div class="footer-content">
+            <div>
+                <h3>🎟️ RifasDUOC</h3>
+                <p>Proyecto educativo — Patrones de Diseño y Microservicios</p>
+            </div>
+            <div>
+                <h4>Microservicios</h4>
+                <ul>
+                    <li><a href="/api/rifas" target="_blank">Rifa Service API</a></li>
+                    <li><a href="/api/users" target="_blank">User Service API</a></li>
+                    <li><a href="http://localhost:8761" target="_blank">Eureka Dashboard</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Stack Tecnológico</h4>
+                <ul>
+                    <li>Spring Boot 3.2 + Java 17</li>
+                    <li>Spring Cloud (Eureka, Gateway)</li>
+                    <li>PostgreSQL + Redis</li>
+                    <li>Docker + Nginx</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>© 2024 DUOC UC — Proyecto educativo de Ingeniería de Software</p>
+        </div>
+    </div>
+</footer>
+
+<script src="js/app.js"></script>
+</body>
+</html>

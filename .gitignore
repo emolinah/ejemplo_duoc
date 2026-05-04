@@ -1,0 +1,25 @@
+# Maven
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.eclipse/
+*.swp
+*.swo
+
+# Spring Boot
+*.log
+application-local.yml
+
+# Docker
+.env.local
+
+# OS
+.DS_Store
+Thumbs.db
